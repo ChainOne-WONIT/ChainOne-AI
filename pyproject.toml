@@ -25,6 +25,8 @@ dependencies = [
 [project.optional-dependencies]
 # 한국어 임베딩 (torch 포함, 용량 큼 → 필요한 사람만 설치)
 nlp = ["sentence-transformers>=3.0"]
+# [K] 위험도 설명 문장 다듬기 (Claude API)
+llm = ["anthropic>=2.15"]
 dev = ["pytest>=8.2", "ruff>=0.5", "pre-commit>=3.7", "ipykernel>=6.29"]
 
 [project.scripts]

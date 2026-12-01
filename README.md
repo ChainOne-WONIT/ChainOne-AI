@@ -29,6 +29,7 @@ flowchart TD
 | E·F·M 공급망 | `chainone_ai/graph` | 그래프, BFS 체인, 노드 지표 |
 | G·H 피처 | `chainone_ai/features` | `data/processed/snapshots.parquet` |
 | I·J·K 모델 | `chainone_ai/modeling` | `models/<run>/model.joblib`, `meta.json` |
+| K 설명 문장 | `chainone_ai/modeling/explain_text.py` | `data/processed/risk_<as_of>.jsonl` (`schemas.RiskExplanation`) |
 
 단계 간 데이터 형식은 [`src/chainone_ai/schemas.py`](src/chainone_ai/schemas.py)에 정의돼 있습니다. 스키마만 맞추면 각자 독립적으로 작업할 수 있습니다.
 
@@ -39,9 +40,9 @@ git clone https://github.com/ChainOne-WONIT/ChainOne-AI.git
 cd ChainOne-AI
 python -m venv .venv
 # Windows: .venv\Scripts\activate   /  mac·linux: source .venv/bin/activate
-pip install -e ".[dev]"          # 한국어 임베딩까지 쓰려면 ".[dev,nlp]"
+pip install -e ".[dev]"          # 한국어 임베딩까지 쓰려면 ".[dev,nlp]", 설명 문장 다듬기는 ".[dev,llm]"
 pre-commit install
-cp .env.example .env             # DART_API_KEY 입력
+cp .env.example .env             # DART_API_KEY 입력 (ANTHROPIC_API_KEY 는 선택)
 pytest
 ```
 
@@ -53,7 +54,17 @@ chainone init-db                                         # [C] DB 생성
 chainone snapshot data/interim/contracts.csv 2019-01-01 2024-12-31   # [G][H]
 chainone train                                           # [I][J]
 chainone chain data/interim/contracts.csv 00126380 --as-of 2024-06-30  # [F][M]
+chainone predict models/<run> 2024-12-31                 # [K] 위험도 + 설명 문장
 ```
+
+## 위험도 설명 문장 [K]
+
+`chainone predict` 는 기업별로 위험도(`risk_score`)와 SHAP 상위 항목을 계산하고, 각 항목을 화면용 문장으로 만든다.
+
+- 위험도와 기여 방향은 **모델(SHAP)만** 정한다. Claude 는 규칙으로 만든 문장을 읽기 쉽게 다듬기만 한다.
+- 다듬은 문장에 원래 없던 숫자, 판정 관련 단어(부실확률·등급·승인·거절·한도), 120자 초과가 있으면 버리고 규칙 문장을 쓴다.
+- `ANTHROPIC_API_KEY` 가 없거나 호출이 실패해도 규칙 문장으로 결과를 만든다.
+- 출력 `factors` 는 Backend `grade.explanation` 컬럼(JSON 배열 `[{type, message}]`)에 그대로 저장하는 형식이다.
 
 ## 규칙
 

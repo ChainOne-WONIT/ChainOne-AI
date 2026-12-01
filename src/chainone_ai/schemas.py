@@ -4,6 +4,7 @@
 """
 
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -37,3 +38,19 @@ class Contract(BaseModel):
 
 
 CONTRACT_COLUMNS = list(Contract.model_fields)
+
+
+class ExplanationFactor(BaseModel):
+    """[K] 화면에 보여줄 평가 근거 한 줄. Backend grade.explanation JSON 배열의 원소."""
+
+    type: Literal["NEGATIVE", "POSITIVE"]  # NEGATIVE=위험을 높인 요인
+    message: str
+
+
+class RiskExplanation(BaseModel):
+    """[K] 기업 한 곳의 기준일 위험도 추론 결과. risk_<as_of>.jsonl 의 한 행."""
+
+    corp_code: str
+    as_of_date: date
+    risk_score: float  # 모델이 예측한 미상환 확률 (0~1)
+    factors: list[ExplanationFactor]

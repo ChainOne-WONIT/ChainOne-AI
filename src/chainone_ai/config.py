@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT_DIR / ".env", extra="ignore")
 
     dart_api_key: str = ""
+    anthropic_api_key: str = ""  # 비어 있으면 설명 문장을 규칙으로만 만든다
     database_url: str = f"sqlite:///{(DATA_DIR / 'chainone.db').as_posix()}"
 
 

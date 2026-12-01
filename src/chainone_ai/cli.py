@@ -69,5 +69,41 @@ def chain(contracts_csv: Path, corp_code: str, as_of: str | None = None):
         typer.echo(" → ".join(p))
 
 
+@app.command()
+def predict(
+    run_dir: Path,
+    as_of: str,
+    snapshots: Path = DATA_DIR / "processed" / "snapshots.parquet",
+):
+    """[K] 기준일 위험도 추론 + 설명 문장 → data/processed/risk_<as_of>.jsonl"""
+    from chainone_ai.modeling.explain_text import FactorExplainer, ShapFactor
+    from chainone_ai.modeling.predict import RiskModel
+    from chainone_ai.schemas import RiskExplanation
+
+    top_n = load_config().get("explain", {}).get("top_n", 4)
+    snap = pd.read_parquet(snapshots)
+    snap = snap[pd.to_datetime(snap["as_of_date"]) == pd.Timestamp(as_of)].reset_index(drop=True)
+    if snap.empty:
+        raise typer.BadParameter(f"{as_of} 기준일 스냅샷이 없습니다.")
+
+    model = RiskModel(run_dir)
+    scores = model.predict(snap)
+    shap_rows = model.explain(snap, top_n=top_n)
+    explainer = FactorExplainer.from_settings()
+
+    out = DATA_DIR / "processed" / f"risk_{as_of}.jsonl"
+    with out.open("w", encoding="utf-8") as f:
+        for i, row in snap.iterrows():
+            factors = [ShapFactor(**factor) for factor in shap_rows[i]]
+            result = RiskExplanation(
+                corp_code=str(row["corp_code"]),
+                as_of_date=date.fromisoformat(as_of),
+                risk_score=float(scores.iloc[i]),
+                factors=explainer.explain(factors, top_n=top_n),
+            )
+            f.write(result.model_dump_json() + "\n")
+    typer.echo(f"saved {out}")
+
+
 if __name__ == "__main__":
     app()
