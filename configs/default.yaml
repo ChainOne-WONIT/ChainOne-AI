@@ -1,0 +1,34 @@
+dart:
+  # 단일판매·공급계약체결 공시 검색 키워드
+  report_keywords: ["단일판매ㆍ공급계약체결", "단일판매·공급계약체결"]
+  start_date: "2018-01-01"
+  page_count: 100
+  request_interval_sec: 0.5
+
+entity:
+  embedding_model: "jhgan/ko-sroberta-multitask"
+  bm25_top_k: 20
+  bm25_weight: 0.4
+  embedding_weight: 0.6
+  match_threshold: 0.75
+
+graph:
+  max_depth: 3
+
+features:
+  windows_days: [90, 180, 365]
+  snapshot_freq: "QE"   # 분기말 기준일
+
+model:
+  label_path: "data/external/labels.csv"
+  valid_start: "2023-01-01"   # 이 날짜 이후 기준일은 검증셋 (시간 기준 분할)
+  output_dir: "models"
+  lgbm_params:
+    objective: binary
+    learning_rate: 0.05
+    num_leaves: 31
+    n_estimators: 500
+    min_child_samples: 20
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
